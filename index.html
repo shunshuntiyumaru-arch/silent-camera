@@ -399,7 +399,7 @@ function startRec() {
   let fps = q.fps;
   try { fps = track().getSettings().frameRate || q.fps; } catch (e) {}
   let recStream = stream, w = v.videoWidth, h = v.videoHeight, pipe = null;
-  if (zoomKind === 'digital' && zoom > 1.01 && HTMLCanvasElement.prototype.captureStream) {
+  if (zoomKind === 'digital' && HTMLCanvasElement.prototype.captureStream) {
     const even = n => Math.max(2, Math.round(n / 2) * 2);
     const cw = even(w / zoom), ch = even(h / zoom);
     const cv = document.createElement('canvas');
