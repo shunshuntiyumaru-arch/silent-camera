@@ -1,0 +1,10 @@
+{
+  "name": "無音カメラ",
+  "short_name": "無音カメラ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "ja"
+}
