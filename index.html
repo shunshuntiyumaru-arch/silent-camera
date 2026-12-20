@@ -8,12 +8,12 @@
 <meta name="theme-color" content="#000000">
 <title>無音カメラ</title>
 <style>
-:root{--ui:rgba(0,0,0,.55);--acc:#ffd23f;--rec:#ff3b30}
+:root{--ui:rgba(0,0,0,.55);--chip:rgba(255,255,255,.18);--acc:#ffd23f;--rec:#ff3b30}
 *{box-sizing:border-box;margin:0;min-width:0}
 html,body{height:100%;background:#000;color:#fff;font:16px/1.5 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic","YuGothic",Meiryo,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}
-button{font:inherit;color:inherit;cursor:pointer}
-button:disabled{cursor:default}
-button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button:disabled,select:disabled{cursor:default}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -23,34 +23,43 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 <style>
 #v{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .3s}
-#top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 16px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(#000b,#0000);font-size:13px;white-space:nowrap}
-#top b{font-size:15px}
-#rec{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 56px);transform:translateX(-50%);display:none;align-items:center;gap:6px;background:var(--rec);border-radius:6px;padding:1px 10px;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
-#rec.on{display:inline-flex}
-#rec::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
-#right{display:flex;align-items:center;gap:8px}
-#res{opacity:.8}
-#mic{flex:none;min-height:32px;padding:0 12px;border-radius:16px;border:0;background:var(--ui);font-size:13px;font-weight:700}
+#top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:linear-gradient(#000c,#0000);white-space:nowrap}
+#res{font-size:13px;opacity:.85;font-variant-numeric:tabular-nums}
+#right{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.chip{flex:none;min-height:34px;padding:0 12px;border-radius:17px;border:0;background:var(--chip);font-size:13px;font-weight:700;-webkit-appearance:none;appearance:none}
+select.chip{font-size:16px;padding:0 14px}
 #mic[aria-pressed=false]{color:#bbb}
-#mic:disabled{opacity:.4}
+.chip:disabled{opacity:.4}
 </style>
 <video id="v" playsinline muted autoplay></video>
 <div id="flash"></div>
 <header id="top">
-  <b>無音カメラ</b>
-  <span id="rec">00:00</span>
-  <div id="right"><span id="res"></span><button id="mic" aria-pressed="true" hidden>マイクON</button></div>
+  <span id="res"></span>
+  <div id="right">
+    <button id="lens" class="chip" hidden>レンズ</button>
+    <select id="vq" class="chip" aria-label="動画の画質" hidden>
+      <option value="hd30">HD 30fps</option>
+      <option value="hd60">HD 60fps</option>
+      <option value="uhd30">4K 30fps</option>
+      <option value="uhd60">4K 60fps</option>
+    </select>
+    <button id="mic" class="chip" aria-pressed="true" hidden>マイクON</button>
+  </div>
 </header>
 
 <style>
 #bar{position:fixed;left:0;right:0;bottom:0;padding:14px 28px calc(env(safe-area-inset-bottom) + 22px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;row-gap:16px;background:linear-gradient(#0000,#000c)}
 #modes{grid-column:1/-1;justify-self:center;display:flex;gap:4px;background:var(--ui);border-radius:20px;padding:3px}
-#modes button{min-height:36px;min-width:64px;padding:0 18px;border:0;border-radius:17px;background:none;font-size:14px;font-weight:700}
+#modes button{min-height:36px;min-width:60px;padding:0 14px;border:0;border-radius:17px;background:none;font-size:14px;font-weight:700}
 #modes button[aria-pressed=true]{background:var(--acc);color:#000}
-#modes button:disabled{opacity:.4}
+#rec{grid-column:1/-1;justify-self:center;min-height:42px;display:none;align-items:center;gap:6px}
+#rec.on{display:inline-flex}
+#rec span{background:var(--rec);border-radius:6px;padding:1px 10px;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+#rec span::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;vertical-align:middle;border-radius:50%;background:#fff;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
 #shot{position:relative;width:78px;height:78px;border-radius:50%;border:4px solid #fff;background:none;padding:0}
 #shot::after{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff;transition:inset .2s,border-radius .2s,background .2s}
+#shot.hq{border-color:var(--acc)}
 #shot.video::after{background:var(--rec)}
 #shot.recording::after{inset:21px;border-radius:6px}
 #shot:active::after{transform:scale(.9)}
@@ -64,7 +73,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 #count{position:absolute;top:-9px;right:-9px;background:var(--acc);color:#000;font-size:12px;font-weight:700;border-radius:10px;padding:0 6px;min-width:22px;line-height:20px;text-align:center}
 #count:empty{display:none}
 #flip{justify-self:end}
-#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 190px);transform:translateX(-50%);max-width:calc(100% - 40px);background:rgba(0,0,0,.8);border-radius:10px;padding:8px 14px;font-size:14px;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 190px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);background:rgba(0,0,0,.82);border-radius:10px;padding:8px 14px;font-size:14px;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.on{opacity:1}
 #msg{position:fixed;inset:0;display:none;place-items:center;padding:28px;text-align:center;background:#000}
 #msg.on{display:grid}
@@ -73,12 +82,14 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 </style>
 <nav id="bar">
   <div id="modes" role="group" aria-label="撮影モード">
-    <button id="mPhoto" aria-pressed="true">写真</button>
-    <button id="mVideo" aria-pressed="false">動画</button>
+    <button id="m_photo" aria-pressed="true">写真</button>
+    <button id="m_hq" aria-pressed="false" hidden>高画質β</button>
+    <button id="m_video" aria-pressed="false">動画</button>
   </div>
+  <div id="rec" role="status"><span id="recTime">00:00</span></div>
   <button id="thumb" aria-label="撮った写真と動画を見る"><span id="count"></span></button>
   <button id="shot" aria-label="撮影" disabled></button>
-  <button id="flip" class="btn" aria-label="カメラを切り替え"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><path d="M9 13a3 3 0 0 1 5.2-2"/><path d="M15 13a3 3 0 0 1-5.2 2"/><path d="M14.5 9v2h-2"/><path d="M9.5 17v-2h2"/></svg></button>
+  <button id="flip" class="btn" aria-label="前後のカメラを切り替え"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><path d="M9 13a3 3 0 0 1 5.2-2"/><path d="M15 13a3 3 0 0 1-5.2 2"/><path d="M14.5 9v2h-2"/><path d="M9.5 17v-2h2"/></svg></button>
 </nav>
 <div id="toast" role="status"></div>
 <div id="msg"><div><p id="msgText">カメラを起動します。</p><button id="retry">カメラを使う</button></div></div>
@@ -109,12 +120,27 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 const $ = id => document.getElementById(id);
 const v = $('v'), c = $('c'), shotBtn = $('shot'), flash = $('flash');
 const shots = [];
-let stream = null, facing = 'environment', mode = 'photo', mic = true, busy = false;
-let rec = null, recStart = 0, recTick = 0, wake = null;
+const VQ = {
+  hd30: { w: 1920, h: 1080, fps: 30, bps: 10e6, mb: 75, label: 'HD 30fps' },
+  hd60: { w: 1920, h: 1080, fps: 60, bps: 16e6, mb: 120, label: 'HD 60fps' },
+  uhd30: { w: 3840, h: 2160, fps: 30, bps: 30e6, mb: 225, label: '4K 30fps' },
+  uhd60: { w: 3840, h: 2160, fps: 60, bps: 45e6, mb: 340, label: '4K 60fps' }
+};
+const store = {
+  get: k => { try { return localStorage.getItem('sc_' + k); } catch (e) { return null; } },
+  set: (k, val) => { try { localStorage.setItem('sc_' + k, val); } catch (e) {} }
+};
+let stream = null, facing = 'environment', mode = 'photo', busy = false, lensId = null, lenses = [];
+let mic = store.get('mic') !== '0';
+let vq = VQ[store.get('vq')] ? store.get('vq') : 'uhd30';
+let rec = null, recStart = 0, recTick = 0, wake = null, startSeq = 0;
+const hasHQ = 'ImageCapture' in window;
 
 const pad = n => String(n).padStart(2, '0');
 const stamp = d => `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
 const fmt = s => { s = Math.max(0, Math.floor(s)); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; };
+const mp = (w, h) => `${Math.round(w * h / 1e5) * 10}万画素`;
+const track = () => stream && stream.getVideoTracks()[0];
 
 function uniqueName(prefix, ext) {
   const d = new Date();
@@ -128,7 +154,7 @@ function toast(text) {
   t.textContent = text;
   t.classList.add('on');
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.remove('on'), 2800);
+  toast.timer = setTimeout(() => t.classList.remove('on'), 3200);
 }
 
 function showMsg(text, btn = true) {
@@ -142,38 +168,85 @@ function stop() {
   stream = null;
 }
 
-const gum = (size, audio) => navigator.mediaDevices.getUserMedia({ audio, video: { facingMode: { ideal: facing }, ...size } });
+function lensName(label) {
+  if (!label) return 'レンズ';
+  if (/ultra ?wide|超広角/i.test(label)) return '超広角';
+  if (/tele|望遠/i.test(label)) return '望遠';
+  if (/triple|トリプル/i.test(label)) return '自動(トリプル)';
+  if (/dual wide|デュアル広角/i.test(label)) return '自動(デュアル広角)';
+  if (/dual|デュアル/i.test(label)) return '自動(デュアル)';
+  return '広角';
+}
 
-async function start() {
+const gum = (size, audio) => {
+  const video = facing === 'environment' && lensId ? { deviceId: { exact: lensId }, ...size } : { facingMode: { ideal: facing }, ...size };
+  return navigator.mediaDevices.getUserMedia({ audio, video });
+};
+
+function showRes() {
+  const w = v.videoWidth, h = v.videoHeight;
+  shotBtn.disabled = !w || !stream;
+  if (!w) { $('res').textContent = ''; return; }
+  let fps = 0;
+  try { fps = Math.round(track().getSettings().frameRate || 0); } catch (e) {}
+  $('res').textContent = mode === 'video' ? `${w}×${h}${fps ? '・' + fps + 'fps' : ''}` : `${w}×${h}（${mp(w, h)}）`;
+}
+
+async function maximize() {
+  const t = track();
+  if (!t || !t.getCapabilities) return;
+  let cap, s;
+  try { cap = t.getCapabilities(); s = t.getSettings(); } catch (e) { return; }
+  const W = cap.width && cap.width.max, H = cap.height && cap.height.max;
+  const cur = (s.width || 0) * (s.height || 0);
+  if (!W || !H || W * H <= cur * 1.05) return;
+  try { await t.applyConstraints({ width: { ideal: W }, height: { ideal: H } }); } catch (e) { return; }
+  let s2 = {};
+  try { s2 = t.getSettings(); } catch (e) {}
+  if ((s2.width || 0) * (s2.height || 0) < cur) {
+    try { await t.applyConstraints({ width: { ideal: s.width }, height: { ideal: s.height } }); } catch (e) {}
+  }
+}
+
+async function refreshLenses() {
+  try {
+    const all = await navigator.mediaDevices.enumerateDevices();
+    lenses = all.filter(d => d.kind === 'videoinput' && d.label && !/front|前面|フロント|facetime|depth|lidar|深度/i.test(d.label));
+  } catch (e) { lenses = []; }
+  const b = $('lens'), t = track();
+  b.hidden = facing !== 'environment' || lenses.length < 2;
+  b.textContent = lensName(t ? t.label : '');
+}
+
+async function start(retry = true) {
   if (rec) return;
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     showMsg('このページは https のアドレスで開く必要があります（ファイルを直接開いたり、Claudeの中で開いたりするとカメラが使えません）。', false);
     return;
   }
+  const seq = ++startSeq;
   stop();
   shotBtn.disabled = true;
+  const q = VQ[vq];
   const sizes = mode === 'video'
-    ? [{ width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }, {}]
-    : [{ width: { ideal: 3840 }, height: { ideal: 2160 } }, { width: { ideal: 1920 }, height: { ideal: 1080 } }, {}];
+    ? [{ width: { ideal: q.w }, height: { ideal: q.h }, frameRate: { ideal: q.fps } }, {}]
+    : [{ width: { ideal: 4032 }, height: { ideal: 3024 } }, {}];
   const wantAudio = mode === 'video' && mic;
-  let err = null;
-  for (const s of sizes) {
-    try {
-      stream = await gum(s, wantAudio);
-      break;
-    } catch (e) {
+  let s = null, err = null, micFail = false;
+  for (const size of sizes) {
+    try { s = await gum(size, wantAudio); break; }
+    catch (e) {
       err = e;
       if (wantAudio) {
-        try {
-          stream = await gum(s, false);
-          toast('マイクが使えないため、音声なしで録画します');
-          break;
-        } catch (e2) { err = e2; }
+        try { s = await gum(size, false); micFail = true; break; }
+        catch (e2) { err = e2; }
       }
       if (err.name === 'NotAllowedError' || err.name === 'SecurityError') break;
     }
   }
-  if (!stream) {
+  if (seq !== startSeq) { if (s) s.getTracks().forEach(t => t.stop()); return; }
+  if (!s && lensId && retry && err && err.name !== 'NotAllowedError') { lensId = null; toast('そのレンズは使えなかったため、元に戻しました'); return start(false); }
+  if (!s) {
     let framed = true;
     try { framed = window.self !== window.top; } catch (e) {}
     if (err && err.name === 'NotAllowedError' && framed) showMsg('このページはClaudeなど別のページの中で開かれているため、カメラが使えません。Safariの設定では解決しないので、自分のhttpsのページ（GitHub Pagesなど）に置いて、Safariで直接開いてください。', false);
@@ -181,17 +254,17 @@ async function start() {
     else showMsg('カメラを起動できませんでした（' + (err ? err.name : '不明なエラー') + '）。');
     return;
   }
+  stream = s;
+  if (micFail) toast('マイクが使えないため、音声なしで録画します');
   stream.getVideoTracks().forEach(t => t.addEventListener('ended', () => { if (rec) stopRec(); }));
   v.srcObject = stream;
   v.style.transform = facing === 'user' ? 'scaleX(-1)' : '';
   try { await v.play(); } catch (e) {}
   $('msg').classList.remove('on');
-  const ready = () => {
-    $('res').textContent = v.videoWidth ? `${v.videoWidth}×${v.videoHeight}` : '';
-    shotBtn.disabled = !v.videoWidth;
-  };
-  if (v.videoWidth) ready(); else v.addEventListener('loadedmetadata', ready, { once: true });
-  v.addEventListener('resize', ready);
+  if (mode !== 'video') await maximize();
+  if (seq !== startSeq) return;
+  showRes();
+  refreshLenses();
 }
 
 function frame(maxW) {
@@ -222,6 +295,51 @@ function capture() {
   }, 'image/jpeg', 0.95);
 }
 
+async function imgSize(blob) {
+  try {
+    const b = await createImageBitmap(blob);
+    const r = { w: b.width, h: b.height };
+    if (b.close) b.close();
+    return r;
+  } catch (e) {
+    return new Promise(res => {
+      const im = new Image();
+      im.onload = () => { res({ w: im.naturalWidth, h: im.naturalHeight }); URL.revokeObjectURL(im.src); };
+      im.onerror = () => res({ w: 0, h: 0 });
+      im.src = URL.createObjectURL(blob);
+    });
+  }
+}
+
+async function captureHQ() {
+  const t = track();
+  if (busy || !t) return;
+  busy = true;
+  shotBtn.disabled = true;
+  try {
+    const ic = new ImageCapture(t);
+    let opts = {};
+    try {
+      const pc = await ic.getPhotoCapabilities();
+      if (pc.imageWidth && pc.imageWidth.max && pc.imageHeight && pc.imageHeight.max) opts = { imageWidth: pc.imageWidth.max, imageHeight: pc.imageHeight.max };
+    } catch (e) {}
+    let blob;
+    try { blob = await ic.takePhoto(opts); }
+    catch (e) { blob = await ic.takePhoto(); }
+    flashOnce();
+    const type = blob.type || 'image/jpeg';
+    const ext = /png/.test(type) ? 'png' : /hei[cf]/.test(type) ? 'heic' : 'jpg';
+    const { w, h } = await imgSize(blob);
+    addShot({ kind: 'photo', blob, name: uniqueName('IMG', ext), url: URL.createObjectURL(blob), w, h, hq: true });
+    toast(w ? `高画質で撮影しました（${w}×${h}・${mp(w, h)}）` : '高画質で撮影しました');
+  } catch (e) {
+    toast('高画質撮影ができませんでした（' + e.name + '）');
+  }
+  busy = false;
+  if (!stream || stream.getVideoTracks().every(x => x.readyState === 'ended')) start();
+  else showRes();
+}
+
 function pickType() {
   const list = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
   for (const t of list) { try { if (MediaRecorder.isTypeSupported(t)) return t; } catch (e) {} }
@@ -231,9 +349,12 @@ function pickType() {
 function startRec() {
   if (!stream || rec || !v.videoWidth) return;
   if (!window.MediaRecorder) { toast('このブラウザは動画の録画に対応していません'); return; }
-  const type = pickType();
+  const q = VQ[vq], type = pickType();
   const hasAudio = stream.getAudioTracks().length > 0;
-  const opts = { videoBitsPerSecond: 8000000 };
+  let fps = q.fps;
+  try { fps = track().getSettings().frameRate || q.fps; } catch (e) {}
+  const scale = Math.min(1, (v.videoWidth * v.videoHeight) / (q.w * q.h)) * Math.min(1, fps / q.fps);
+  const opts = { videoBitsPerSecond: Math.round(Math.max(6e6, q.bps * scale)) };
   if (hasAudio) opts.audioBitsPerSecond = 128000;
   if (type) opts.mimeType = type;
   let r;
@@ -252,7 +373,7 @@ function startRec() {
     const mt = (r.mimeType || type || chunks[0].type || 'video/mp4').split(';')[0];
     const blob = new Blob(chunks, { type: mt });
     addShot({ kind: 'video', blob, name: uniqueName('VID', mt.includes('webm') ? 'webm' : 'mp4'), url: URL.createObjectURL(blob), poster, w, h, dur, audio: hasAudio });
-    toast('動画を追加しました');
+    toast(`動画を追加しました（約${Math.max(1, Math.round(blob.size / 1e6))}MB）`);
   };
   try { r.start(1000); }
   catch (e) { toast('録画を開始できませんでした'); return; }
@@ -265,15 +386,17 @@ function stopRec() {
   if (rec && rec.state !== 'inactive') { try { rec.stop(); } catch (e) { endRecUI(); } }
 }
 
+const lockIds = ['m_photo', 'm_hq', 'm_video', 'flip', 'mic', 'thumb', 'lens', 'vq'];
+
 async function beginRecUI() {
   shotBtn.classList.add('recording');
   shotBtn.setAttribute('aria-label', '録画を止める');
-  ['mPhoto', 'mVideo', 'flip', 'mic', 'thumb'].forEach(id => $(id).disabled = true);
-  const t = $('rec');
-  t.textContent = '00:00';
-  t.classList.add('on');
+  lockIds.forEach(id => $(id).disabled = true);
+  $('modes').hidden = true;
+  $('recTime').textContent = '00:00';
+  $('rec').classList.add('on');
   clearInterval(recTick);
-  recTick = setInterval(() => { t.textContent = fmt((Date.now() - recStart) / 1000); }, 250);
+  recTick = setInterval(() => { $('recTime').textContent = fmt((Date.now() - recStart) / 1000); }, 250);
   try { wake = await navigator.wakeLock?.request('screen'); } catch (e) { wake = null; }
 }
 
@@ -281,22 +404,25 @@ function endRecUI() {
   rec = null;
   clearInterval(recTick);
   $('rec').classList.remove('on');
+  $('modes').hidden = false;
   shotBtn.classList.remove('recording');
   shotBtn.setAttribute('aria-label', mode === 'video' ? '録画を始める' : '撮影');
-  ['mPhoto', 'mVideo', 'flip', 'mic', 'thumb'].forEach(id => $(id).disabled = false);
+  lockIds.forEach(id => $(id).disabled = false);
   try { wake?.release(); } catch (e) {}
   wake = null;
 }
 
 function setMode(m) {
   if (rec || mode === m) return;
+  const wasVideo = mode === 'video';
   mode = m;
-  $('mPhoto').setAttribute('aria-pressed', String(m === 'photo'));
-  $('mVideo').setAttribute('aria-pressed', String(m === 'video'));
+  ['photo', 'hq', 'video'].forEach(k => $('m_' + k).setAttribute('aria-pressed', String(k === m)));
   shotBtn.classList.toggle('video', m === 'video');
+  shotBtn.classList.toggle('hq', m === 'hq');
   shotBtn.setAttribute('aria-label', m === 'video' ? '録画を始める' : '撮影');
-  $('mic').hidden = m !== 'video';
-  start();
+  $('mic').hidden = $('vq').hidden = m !== 'video';
+  if (m === 'hq') toast('高画質β：標準カメラに近い画質で撮れますが、シャッター音が鳴る可能性があります');
+  if (wasVideo !== (m === 'video')) start(); else showRes();
 }
 
 function addShot(s) {
@@ -350,7 +476,9 @@ function renderGallery() {
     }
     const acts = document.createElement('div'); acts.className = 'acts';
     const info = document.createElement('span');
-    info.textContent = `${i + 1}/${shots.length}・` + (s.kind === 'video' ? `動画 ${fmt(s.dur)}${s.audio ? '' : '（音声なし）'}` : `${s.w}×${s.h}`);
+    info.textContent = `${i + 1}/${shots.length}・` + (s.kind === 'video'
+      ? `動画 ${fmt(s.dur)}・${s.w}×${s.h}${s.audio ? '' : '（音声なし）'}`
+      : `${s.w}×${s.h}${s.hq ? '・高画質' : ''}`);
     const sv = document.createElement('button'); sv.className = 'main'; sv.textContent = '保存';
     sv.addEventListener('click', () => save([s]));
     const del = document.createElement('button'); del.textContent = '削除';
@@ -379,23 +507,50 @@ function closeGallery() {
 function shutter() {
   if (shotBtn.disabled) return;
   if (mode === 'photo') capture();
+  else if (mode === 'hq') captureHQ();
   else if (rec) stopRec();
   else startRec();
 }
 
+$('m_hq').hidden = !hasHQ;
+$('vq').value = vq;
+$('mic').setAttribute('aria-pressed', String(mic));
+$('mic').textContent = mic ? 'マイクON' : 'マイクOFF';
+v.addEventListener('loadedmetadata', showRes);
+v.addEventListener('resize', showRes);
+
 shotBtn.addEventListener('click', shutter);
-$('mPhoto').addEventListener('click', () => setMode('photo'));
-$('mVideo').addEventListener('click', () => setMode('video'));
+$('m_photo').addEventListener('click', () => setMode('photo'));
+$('m_hq').addEventListener('click', () => setMode('hq'));
+$('m_video').addEventListener('click', () => setMode('video'));
 $('mic').addEventListener('click', () => {
   if (rec) return;
   mic = !mic;
+  store.set('mic', mic ? '1' : '0');
   $('mic').setAttribute('aria-pressed', String(mic));
   $('mic').textContent = mic ? 'マイクON' : 'マイクOFF';
   toast(mic ? 'マイクをオンにしました' : 'マイクをオフにしました（音声なしで録画）');
   start();
 });
+$('vq').addEventListener('change', e => {
+  if (rec) return;
+  vq = VQ[e.target.value] ? e.target.value : 'uhd30';
+  store.set('vq', vq);
+  toast(`${VQ[vq].label}（1分あたり約${VQ[vq].mb}MB）`);
+  start();
+});
+$('lens').addEventListener('click', () => {
+  if (rec || lenses.length < 2) return;
+  let cur = lensId;
+  try { cur = cur || track().getSettings().deviceId; } catch (e) {}
+  const i = lenses.findIndex(d => d.deviceId === cur);
+  const next = lenses[(i + 1) % lenses.length];
+  lensId = next.deviceId;
+  toast('レンズ：' + lensName(next.label));
+  start();
+});
 $('flip').addEventListener('click', () => { if (rec) return; facing = facing === 'environment' ? 'user' : 'environment'; start(); });
-$('retry').addEventListener('click', start);
+$('retry').addEventListener('click', () => start());
 $('thumb').addEventListener('click', () => { if (rec) return; renderGallery(); $('gal').classList.add('on'); });
 $('close').addEventListener('click', closeGallery);
 $('saveAll').addEventListener('click', () => save(shots));
@@ -405,7 +560,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') $('strip').scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * $('strip').clientWidth, behavior: 'smooth' });
     return;
   }
-  if (e.target.closest && e.target.closest('button') && e.key === 'Enter') return;
+  if (e.target.closest && e.target.closest('button,select,input')) return;
   if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); shutter(); }
 });
 document.addEventListener('visibilitychange', () => {
