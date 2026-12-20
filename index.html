@@ -60,7 +60,6 @@ select.chip{font-size:16px;padding:0 14px}
 @keyframes blink{50%{opacity:0}}
 #shot{position:relative;width:78px;height:78px;border-radius:50%;border:4px solid #fff;background:none;padding:0}
 #shot::after{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff;transition:inset .2s,border-radius .2s,background .2s}
-#shot.hq{border-color:var(--acc)}
 #shot.video::after{background:var(--rec)}
 #shot.recording::after{inset:21px;border-radius:6px}
 #shot:active::after{transform:scale(.9)}
@@ -84,7 +83,6 @@ select.chip{font-size:16px;padding:0 14px}
 <nav id="bar">
   <div id="modes" role="group" aria-label="撮影モード">
     <button id="m_photo" aria-pressed="true">写真</button>
-    <button id="m_hq" aria-pressed="false" hidden>高画質β</button>
     <button id="m_video" aria-pressed="false">動画</button>
   </div>
   <div id="rec" role="status"><span id="recTime">00:00</span></div>
@@ -135,7 +133,6 @@ let stream = null, facing = 'environment', mode = 'photo', busy = false, lensId 
 let mic = store.get('mic') !== '0';
 let vq = VQ[store.get('vq')] ? store.get('vq') : 'uhd30';
 let rec = null, recStart = 0, recTick = 0, wake = null, startSeq = 0;
-const hasHQ = 'ImageCapture' in window;
 
 const pad = n => String(n).padStart(2, '0');
 const stamp = d => `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
@@ -296,51 +293,6 @@ function capture() {
   }, 'image/jpeg', 0.95);
 }
 
-async function imgSize(blob) {
-  try {
-    const b = await createImageBitmap(blob);
-    const r = { w: b.width, h: b.height };
-    if (b.close) b.close();
-    return r;
-  } catch (e) {
-    return new Promise(res => {
-      const im = new Image();
-      im.onload = () => { res({ w: im.naturalWidth, h: im.naturalHeight }); URL.revokeObjectURL(im.src); };
-      im.onerror = () => res({ w: 0, h: 0 });
-      im.src = URL.createObjectURL(blob);
-    });
-  }
-}
-
-async function captureHQ() {
-  const t = track();
-  if (busy || !t) return;
-  busy = true;
-  shotBtn.disabled = true;
-  try {
-    const ic = new ImageCapture(t);
-    let opts = {};
-    try {
-      const pc = await ic.getPhotoCapabilities();
-      if (pc.imageWidth && pc.imageWidth.max && pc.imageHeight && pc.imageHeight.max) opts = { imageWidth: pc.imageWidth.max, imageHeight: pc.imageHeight.max };
-    } catch (e) {}
-    let blob;
-    try { blob = await ic.takePhoto(opts); }
-    catch (e) { blob = await ic.takePhoto(); }
-    flashOnce();
-    const type = blob.type || 'image/jpeg';
-    const ext = /png/.test(type) ? 'png' : /hei[cf]/.test(type) ? 'heic' : 'jpg';
-    const { w, h } = await imgSize(blob);
-    addShot({ kind: 'photo', blob, name: uniqueName('IMG', ext), url: URL.createObjectURL(blob), w, h, hq: true });
-    toast(w ? `高画質で撮影しました（${w}×${h}・${mp(w, h)}）` : '高画質で撮影しました');
-  } catch (e) {
-    toast('高画質撮影ができませんでした（' + e.name + '）');
-  }
-  busy = false;
-  if (!stream || stream.getVideoTracks().every(x => x.readyState === 'ended')) start();
-  else showRes();
-}
-
 function pickType() {
   const list = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
   for (const t of list) { try { if (MediaRecorder.isTypeSupported(t)) return t; } catch (e) {} }
@@ -387,7 +339,7 @@ function stopRec() {
   if (rec && rec.state !== 'inactive') { try { rec.stop(); } catch (e) { endRecUI(); } }
 }
 
-const lockIds = ['m_photo', 'm_hq', 'm_video', 'flip', 'mic', 'thumb', 'lens', 'vq'];
+const lockIds = ['m_photo', 'm_video', 'flip', 'mic', 'thumb', 'lens', 'vq'];
 
 async function beginRecUI() {
   shotBtn.classList.add('recording');
@@ -417,13 +369,11 @@ function setMode(m) {
   if (rec || mode === m) return;
   const wasVideo = mode === 'video';
   mode = m;
-  ['photo', 'hq', 'video'].forEach(k => $('m_' + k).setAttribute('aria-pressed', String(k === m)));
+  ['photo', 'video'].forEach(k => $('m_' + k).setAttribute('aria-pressed', String(k === m)));
   shotBtn.classList.toggle('video', m === 'video');
-  shotBtn.classList.toggle('hq', m === 'hq');
   shotBtn.setAttribute('aria-label', m === 'video' ? '録画を始める' : '撮影');
   $('mic').hidden = $('vq').hidden = m !== 'video';
-  if (m === 'hq') toast('高画質β：標準カメラに近い画質で撮れますが、シャッター音が鳴る可能性があります');
-  if (wasVideo !== (m === 'video')) start(); else showRes();
+  if (wasVideo !== (m === 'video')) start();
 }
 
 function addShot(s) {
@@ -479,7 +429,7 @@ function renderGallery() {
     const info = document.createElement('span');
     info.textContent = `${i + 1}/${shots.length}・` + (s.kind === 'video'
       ? `動画 ${fmt(s.dur)}・${s.w}×${s.h}${s.audio ? '' : '（音声なし）'}`
-      : `${s.w}×${s.h}${s.hq ? '・高画質' : ''}`);
+      : `${s.w}×${s.h}`);
     const sv = document.createElement('button'); sv.className = 'main'; sv.textContent = '保存';
     sv.addEventListener('click', () => save([s]));
     const del = document.createElement('button'); del.textContent = '削除';
@@ -508,12 +458,10 @@ function closeGallery() {
 function shutter() {
   if (shotBtn.disabled) return;
   if (mode === 'photo') capture();
-  else if (mode === 'hq') captureHQ();
   else if (rec) stopRec();
   else startRec();
 }
 
-$('m_hq').hidden = !hasHQ;
 $('vq').value = vq;
 $('mic').setAttribute('aria-pressed', String(mic));
 $('mic').textContent = mic ? 'マイクON' : 'マイクOFF';
@@ -522,7 +470,6 @@ v.addEventListener('resize', showRes);
 
 shotBtn.addEventListener('click', shutter);
 $('m_photo').addEventListener('click', () => setMode('photo'));
-$('m_hq').addEventListener('click', () => setMode('hq'));
 $('m_video').addEventListener('click', () => setMode('video'));
 $('mic').addEventListener('click', () => {
   if (rec) return;
