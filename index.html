@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>無音カメラ</title>
+<style>
+:root{--ui:rgba(0,0,0,.55);--acc:#ffd23f}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%;background:#000;color:#fff;font:16px/1.5 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic","YuGothic",Meiryo,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#v{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .3s}
+#top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 16px 12px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(#000b,#0000);font-size:13px}
+#top b{font-size:15px}
+#res{opacity:.8}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:20px 28px calc(env(safe-area-inset-bottom) + 22px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:linear-gradient(#0000,#000c)}
+#shot{width:78px;height:78px;border-radius:50%;border:4px solid #fff;background:#fff;box-shadow:inset 0 0 0 4px #000}
+#shot:active{transform:scale(.9)}
+#shot:disabled{opacity:.4}
+.btn{width:54px;height:54px;border-radius:50%;border:0;background:var(--ui);display:grid;place-items:center}
+.btn svg{width:26px;height:26px}
+#thumb{justify-self:start;width:54px;height:54px;border-radius:12px;border:2px solid #fff;background:#222 center/cover no-repeat;position:relative;padding:0}
+#count{position:absolute;top:-9px;right:-9px;background:var(--acc);color:#000;font-size:12px;font-weight:700;border-radius:10px;padding:0 6px;min-width:22px;line-height:20px;text-align:center}
+#count:empty{display:none}
+#flip{justify-self:end}
+#msg{position:fixed;inset:0;display:none;place-items:center;padding:28px;text-align:center;background:#000}
+#msg.on{display:grid}
+#msg p{max-width:30em}
+#msg button{margin-top:18px;padding:12px 28px;border-radius:24px;border:0;background:#fff;color:#000;font-weight:700;min-height:44px}
+</style>
+<video id="v" playsinline muted autoplay></video>
+<div id="flash"></div>
+<header id="top"><b>無音カメラ</b><span id="res"></span></header>
+<nav id="bar">
+  <button id="thumb" aria-label="撮った写真を見る"><span id="count"></span></button>
+  <button id="shot" aria-label="撮影" disabled></button>
+  <button id="flip" class="btn" aria-label="カメラを切り替え"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><path d="M9 13a3 3 0 0 1 5.2-2"/><path d="M15 13a3 3 0 0 1-5.2 2"/><path d="M14.5 9v2h-2"/><path d="M9.5 17v-2h2"/></svg></button>
+</nav>
+<div id="msg"><div><p id="msgText">カメラを起動します。</p><button id="retry">カメラを使う</button></div></div>
+
+<style>
+#gal{position:fixed;inset:0;background:#000;display:none;flex-direction:column;z-index:5}
+#gal.on{display:flex}
+#gh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px}
+#gh button,.acts button{min-height:44px;padding:0 16px;border-radius:22px;border:0;background:#2a2a2a}
+#gh .main,.acts .main{background:var(--acc);color:#000;font-weight:700}
+#strip{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
+.pic{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;padding:8px 12px calc(env(safe-area-inset-bottom) + 14px);gap:10px}
+.pic img{flex:1;width:100%;min-height:0;object-fit:contain;-webkit-touch-callout:default}
+.acts{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;font-size:14px}
+.acts span{align-self:center;opacity:.7;font-size:13px}
+#empty{margin:auto;opacity:.7}
+</style>
+<section id="gal" aria-label="撮った写真">
+  <div id="gh"><button id="close">閉じる</button><button id="saveAll" class="main">すべて保存</button></div>
+  <div id="strip"></div>
+</section>
+
+<canvas id="c" hidden></canvas>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const v = $('v'), c = $('c'), shotBtn = $('shot'), flash = $('flash');
+const shots = [];
+let stream = null, facing = 'environment', busy = false;
+
+const pad = n => String(n).padStart(2, '0');
+const stamp = d => `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+
+function showMsg(text, btn = true) {
+  $('msgText').textContent = text;
+  $('retry').style.display = btn ? '' : 'none';
+  $('msg').classList.add('on');
+}
+
+function stop() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+}
+
+async function start() {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    showMsg('このページは https のアドレスで開く必要があります（ファイルを直接開いたり、Claudeの中で開いたりするとカメラが使えません）。', false);
+    return;
+  }
+  stop();
+  shotBtn.disabled = true;
+  const sizes = [{ width: { ideal: 3840 }, height: { ideal: 2160 } }, { width: { ideal: 1920 }, height: { ideal: 1080 } }, {}];
+  let err = null;
+  for (const s of sizes) {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, ...s } });
+      break;
+    } catch (e) {
+      err = e;
+      if (e.name === 'NotAllowedError' || e.name === 'SecurityError') break;
+    }
+  }
+  if (!stream) {
+    let framed = true;
+    try { framed = window.self !== window.top; } catch (e) {}
+    if (err && err.name === 'NotAllowedError' && framed) showMsg('このページはClaudeなど別のページの中で開かれているため、カメラが使えません。Safariの設定では解決しないので、自分のhttpsのページ（GitHub Pagesなど）に置いて、Safariで直接開いてください。', false);
+    else if (err && err.name === 'NotAllowedError') showMsg('カメラの使用が許可されていません。Safariのアドレスバーの左のメニュー（Webサイトの設定）でカメラを「許可」にしてから、もう一度押してください。');
+    else showMsg('カメラを起動できませんでした（' + (err ? err.name : '不明なエラー') + '）。');
+    return;
+  }
+  v.srcObject = stream;
+  v.style.transform = facing === 'user' ? 'scaleX(-1)' : '';
+  try { await v.play(); } catch (e) {}
+  $('msg').classList.remove('on');
+  const ready = () => {
+    $('res').textContent = v.videoWidth ? `${v.videoWidth}×${v.videoHeight}` : '';
+    shotBtn.disabled = !v.videoWidth;
+  };
+  if (v.videoWidth) ready(); else v.addEventListener('loadedmetadata', ready, { once: true });
+  v.addEventListener('resize', ready);
+}
+
+function capture() {
+  if (busy || !v.videoWidth) return;
+  busy = true;
+  const w = v.videoWidth, h = v.videoHeight;
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(v, 0, 0, w, h);
+  flash.style.transition = 'none'; flash.style.opacity = '.7';
+  requestAnimationFrame(() => { flash.style.transition = ''; flash.style.opacity = '0'; });
+  c.toBlob(blob => {
+    busy = false;
+    if (!blob) return;
+    const d = new Date();
+    let name = `IMG_${stamp(d)}.jpg`, k = 1;
+    while (shots.some(s => s.name === name)) name = `IMG_${stamp(d)}_${++k}.jpg`;
+    shots.push({ blob, name, url: URL.createObjectURL(blob), w, h });
+    updateThumb();
+  }, 'image/jpeg', 0.95);
+}
+
+function updateThumb() {
+  const last = shots[shots.length - 1];
+  $('thumb').style.backgroundImage = last ? `url("${last.url}")` : '';
+  $('count').textContent = shots.length || '';
+}
+
+async function save(list) {
+  if (!list.length) return;
+  const files = list.map(s => new File([s.blob], s.name, { type: 'image/jpeg' }));
+  if (navigator.canShare && navigator.canShare({ files })) {
+    try { await navigator.share({ files }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  for (const f of files) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(f); a.download = f.name;
+    document.body.append(a); a.click(); a.remove();
+  }
+}
+
+function renderGallery() {
+  const strip = $('strip');
+  strip.textContent = '';
+  if (!shots.length) {
+    const p = document.createElement('p'); p.id = 'empty'; p.textContent = 'まだ写真がありません';
+    strip.append(p); return;
+  }
+  shots.forEach((s, i) => {
+    const box = document.createElement('div'); box.className = 'pic';
+    const img = document.createElement('img'); img.src = s.url; img.alt = s.name;
+    const acts = document.createElement('div'); acts.className = 'acts';
+    const info = document.createElement('span'); info.textContent = `${i + 1}/${shots.length}・${s.w}×${s.h}`;
+    const sv = document.createElement('button'); sv.className = 'main'; sv.textContent = '保存';
+    sv.addEventListener('click', () => save([s]));
+    const del = document.createElement('button'); del.textContent = '削除';
+    del.addEventListener('click', () => {
+      URL.revokeObjectURL(s.url);
+      shots.splice(shots.indexOf(s), 1);
+      updateThumb(); renderGallery();
+    });
+    acts.append(info, sv, del);
+    box.append(img, acts);
+    strip.append(box);
+  });
+  strip.lastElementChild.scrollIntoView({ inline: 'center' });
+}
+
+shotBtn.addEventListener('click', capture);
+$('flip').addEventListener('click', () => { facing = facing === 'environment' ? 'user' : 'environment'; start(); });
+$('retry').addEventListener('click', start);
+$('thumb').addEventListener('click', () => { renderGallery(); $('gal').classList.add('on'); });
+$('close').addEventListener('click', () => $('gal').classList.remove('on'));
+$('saveAll').addEventListener('click', () => save(shots));
+document.addEventListener('keydown', e => {
+  if ($('gal').classList.contains('on')) {
+    if (e.key === 'Escape') $('gal').classList.remove('on');
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') $('strip').scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * $('strip').clientWidth, behavior: 'smooth' });
+    return;
+  }
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); capture(); }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (!stream || stream.getVideoTracks().every(t => t.readyState === 'ended'))) start();
+});
+
+start();
+}
+</script>
+</body>
+</html>
