@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
 <title>無音カメラ</title>
 <style>
 :root{--ui:rgba(0,0,0,.55);--chip:rgba(255,255,255,.18);--acc:#ffd23f;--rec:#ff3b30}
@@ -567,6 +568,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') { if (rec) stopRec(); return; }
   if (!rec && (!stream || stream.getVideoTracks().every(t => t.readyState === 'ended'))) start();
 });
+
+try { if (window.isSecureContext && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 
 start();
 }
